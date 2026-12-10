@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GuessLive — Live Guessing Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0e0f13; --panel:#16181f; --panel2:#1d2029; --line:#2a2e3a;
+    --text:#e9ebf1; --muted:#8b91a3; --accent:#c6f94a; --accent-ink:#13160a;
+    --danger:#ff6b6b; --gold:#ffcf4a; --blue:#6aa8ff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;font-size:15px}
+  button,input{font:inherit;color:inherit}
+  input{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;outline:none;width:100%}
+  input:focus{border-color:var(--accent)}
+  button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font-weight:700;background:var(--panel2)}
+  button.primary{background:var(--accent);color:var(--accent-ink)}
+  button.ghost{background:transparent;border:1px solid var(--line)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .err{color:var(--danger);min-height:1.2em;font-size:13px;margin:6px 0 0}
+  [hidden]{display:none!important}
+
+  /* Landing */
+  #landing{min-height:100%;display:grid;place-items:center;padding:24px}
+  .card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px}
+  .logo{font-size:34px;font-weight:700;letter-spacing:-1px;margin:0 0 4px}
+  .logo span{color:var(--accent)}
+  .tag{color:var(--muted);margin:0 0 22px}
+  .stack{display:grid;gap:10px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:2px;margin:10px 0}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .row{display:flex;gap:8px}
+  .row input{flex:1}
+
+  /* Game */
+  #game{height:100%;display:grid;grid-template-rows:auto 1fr}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header .logo{font-size:20px;margin:0 8px 0 0}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px}
+  .chip.code{cursor:pointer}
+  .chip.live{border-color:var(--accent);color:var(--accent)}
+  .chip.timer.low{border-color:var(--danger);color:var(--danger)}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:240px 1fr;min-height:0}
+  aside{border-right:1px solid var(--line);padding:14px;overflow:auto;background:var(--panel)}
+  aside h3{margin:0 0 10px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px}
+  .player{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px}
+  .player.me{background:var(--panel2)}
+  .avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#111;flex:none}
+  .pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pname small{display:block;color:var(--muted);font-size:11px}
+  .score{font-weight:700}
+  .crown{color:var(--gold)}
+
+  .chat{display:flex;flex-direction:column;min-height:0}
+  .chat > *{flex:none}
+  .chat > #log{flex:1;min-height:0}
+  .banner{margin:12px 16px 0;padding:14px 16px;border-radius:var(--radius);background:linear-gradient(135deg,#1f2a10,#16181f);border:1px solid #3c5214}
+  .banner small{color:var(--accent);text-transform:uppercase;letter-spacing:1.5px;font-size:11px}
+  .banner .q{font-size:18px;font-weight:700;margin-top:4px}
+  #log{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:min(78%,560px);padding:9px 13px;border-radius:14px;background:var(--panel2);line-height:1.4;word-wrap:break-word}
+  .msg .who{font-size:12px;font-weight:700;margin-bottom:2px}
+  .msg.mine{align-self:flex-end;background:#26301a;border-bottom-right-radius:4px}
+  .msg.theirs{align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.guess{border:1px dashed var(--line)}
+  .msg.guess .tag2{font-size:11px;color:var(--danger);margin-left:6px}
+  .msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:13px;text-align:center;padding:2px 8px}
+  .result{align-self:center;text-align:center;padding:14px 20px;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel);max-width:440px}
+  .result .big{font-size:22px;font-weight:700}
+  .result.win{border-color:var(--gold);background:#2a2410}
+  .result.win .big{color:var(--gold)}
+  .result .ans{margin-top:6px}
+  .result .ans b{color:var(--accent)}
+
+  .gm{margin:0 16px 10px;padding:14px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line)}
+  .gm h4{margin:0 0 10px;font-size:13px;color:var(--gold)}
+  .gm .grid{display:grid;grid-template-columns:1fr 1fr 110px;gap:8px}
+  .gm .grid .full{grid-column:1/-1}
+  .gm .actions{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .gm .hint{color:var(--muted);font-size:12px}
+  .gm .set{color:var(--accent);font-size:13px}
+
+  form.composer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+  form.composer input{flex:1}
+
+  @media (max-width:760px){
+    main{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+    aside{border-right:0;border-bottom:1px solid var(--line);padding:8px 12px}
+    aside h3{display:none}
+    #players{display:flex;gap:6px;overflow-x:auto}
+    .player{flex:none;padding:6px 10px;background:var(--panel2)}
+    .gm .grid{grid-template-columns:1fr}
+    .msg{max-width:88%}
+  }
+</style>
+</head>
+<body>
+
+<!-- Landing -->
+<section id="landing">
+  <div class="card">
+    <h1 class="logo">Guess<span>Live</span></h1>
+    <p class="tag">A live guessing game for you and your friends.</p>
+    <div class="stack">
+      <input id="nameInput" maxlength="20" placeholder="Your name" autocomplete="nickname" />
+      <button class="primary" id="createBtn">Create game · be the Game Master</button>
+    </div>
+    <div class="or">or join one</div>
+    <div class="row">
+      <input id="codeInput" class="mono" maxlength="6" placeholder="CODE" style="text-transform:uppercase" />
+      <button id="joinBtn">Join</button>
+    </div>
+    <p class="err" id="landingErr"></p>
+  </div>
+</section>
+
+<!-- Game -->
+<section id="game" hidden>
+  <header>
+    <h1 class="logo">Guess<span>Live</span></h1>
+    <span class="chip code mono" id="codeChip" title="Click to copy invite link"></span>
+    <span class="chip" id="statusChip"></span>
+    <span class="chip" id="countChip"></span>
+    <span class="chip timer mono" id="timerChip" hidden></span>
+    <span class="spacer"></span>
+    <button class="ghost" id="leaveBtn">Leave</button>
+  </header>
+  <main>
+    <aside>
+      <h3>Scoreboard</h3>
+      <div id="players"></div>
+    </aside>
+    <section class="chat">
+      <div class="banner" id="banner" hidden>
+        <small>Round <span id="roundNo"></span> · Question</small>
+        <div class="q" id="questionText"></div>
+      </div>
+      <div id="log"></div>
+      <div class="gm" id="gmPanel" hidden>
+        <h4>👑 You're the Game Master</h4>
+        <form id="qForm" class="grid">
+          <input class="full" id="qInput" maxlength="200" placeholder="Question (e.g. What's the capital of Nigeria?)" />
+          <input id="aInput" maxlength="50" placeholder="Answer" />
+          <input id="dInput" type="number" min="15" max="300" step="1" value="60" title="Seconds" />
+          <button type="submit">Set question</button>
+        </form>
+        <div class="actions">
+          <button class="primary" id="startBtn" disabled>Start game</button>
+          <span class="set" id="qSet"></span>
+          <span class="hint" id="startHint"></span>
+        </div>
+        <p class="err" id="gmErr"></p>
+      </div>
+      <form class="composer" id="composer">
+        <input id="msgInput" maxlength="300" autocomplete="off" />
+        <button class="primary" id="sendBtn" type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const socket = io();
+  let state = null;
+  let clockOffset = 0;
+  let mySet = null; // question the GM has set (only GM knows the answer)
+
+  const NAME_RE = /^[\p{L}\p{N} _.'-]+$/u;
+  const clean = (s) => s.replace(/\s+/g, ' ').trim();
+  const colors = ['#c6f94a','#6aa8ff','#ffcf4a','#ff8fab','#7ef0d0','#c7a6ff','#ffa95e','#9ae66e'];
+  const colorFor = (name) => colors[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % colors.length];
+  const me = () => state && state.players.find((p) => p.id === socket.id);
+  const isMaster = () => state && state.masterId === socket.id;
+
+  function emit(event, data) {
+    return new Promise((resolve) => socket.emit(event, data, resolve));
+  }
+
+  /* ---------- landing ---------- */
+  const params = new URLSearchParams(location.search);
+  if (params.get('code')) $('codeInput').value = params.get('code').toUpperCase().slice(0, 6);
+  $('nameInput').value = localStorage.getItem('gl_name') || '';
+
+  function validName() {
+    const n = clean($('nameInput').value);
+    if (n.length < 2 || n.length > 20) return showLanding('Name must be 2–20 characters.');
+    if (!NAME_RE.test(n)) return showLanding('Name can only contain letters, numbers, spaces and _ . \' -');
+    try { localStorage.setItem('gl_name', n); } catch (_) {}
+    return n;
+  }
+  function showLanding(msg) { $('landingErr').textContent = msg; return null; }
+
+  $('createBtn').onclick = async () => {
+    const name = validName(); if (!name) return;
+    const r = await emit('session:create', { name });
+    r.ok ? enterGame() : showLanding(r.error);
+  };
+  $('joinBtn').onclick = async () => {
+    const name = validName(); if (!name) return;
+    const code = clean($('codeInput').value).toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) return showLanding('Enter a valid 6-character code.');
+    const r = await emit('session:join', { code, name });
+    r.ok ? enterGame() : showLanding(r.error);
+  };
+  $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
+  $('nameInput').addEventListener('keydown', (e) => e.key === 'Enter' && ($('codeInput').value ? $('joinBtn') : $('createBtn')).click());
+
+  function enterGame() {
+    $('landingErr').textContent = '';
+    $('landing').hidden = true;
+    $('game').hidden = false;
+    $('log').innerHTML = '';
+    mySet = null;
+  }
+  function exitGame(msg) {
+    state = null;
+    $('game').hidden = true;
+    $('landing').hidden = false;
+    if (msg) showLanding(msg);
+  }
+
+  $('leaveBtn').onclick = async () => { await emit('session:leave'); exitGame(); };
+  $('codeChip').onclick = async () => {
+    const link = `${location.origin}${location.pathname}?code=${state.code}`;
+    try { await navigator.clipboard.writeText(link); sys('Invite link copied to clipboard.'); }
+    catch (_) { sys(`Invite link: ${link}`); }
+  };
+
+  /* ---------- messages ---------- */
+  function scrollDown() { const l = $('log'); l.scrollTop = l.scrollHeight; }
+  function sys(text) {
+    const d = document.createElement('div');
+    d.className = 'msg sys'; d.textContent = text;
+    $('log').appendChild(d); scrollDown();
+  }
+  function bubble(m) {
+    const mine = m.fromId === socket.id;
+    const d = document.createElement('div');
+    d.className = `msg ${mine ? 'mine' : 'theirs'} ${m.type === 'guess' ? 'guess' : ''}`;
+    const who = document.createElement('div');
+    who.className = 'who'; who.style.color = colorFor(m.from);
+    who.textContent = mine ? 'You' : m.from;
+    if (m.type === 'guess') {
+      const t = document.createElement('span');
+      t.className = 'tag2';
+      t.textContent = `✗ wrong guess · ${m.attemptsLeft} left`;
+      who.appendChild(t);
+    }
+    const body = document.createElement('div'); body.textContent = m.text;
+    d.append(who, body);
+    $('log').appendChild(d); scrollDown();
+  }
+
+  socket.on('message', (m) => (m.type === 'system' ? sys(m.text) : bubble(m)));
+
+  socket.on('round:ended', (r) => {
+    const d = document.createElement('div');
+    const big = document.createElement('div'); big.className = 'big';
+    const sub = document.createElement('div'); sub.className = 'ans';
+    if (r.winnerId === socket.id) {
+      d.className = 'result win'; big.textContent = '🏆 You have won! +' + r.points;
+    } else if (r.winnerId) {
+      d.className = 'result'; big.textContent = `🏆 ${r.winnerName} won the round!`;
+    } else {
+      d.className = 'result';
+      big.textContent = {
+        timeout: "⏱ Time's up — no winner",
+        exhausted: '🚫 Out of attempts — no winner',
+        master_left: '👋 Game master left — no winner',
+        no_players: 'No players left — round over',
+      }[r.reason] || 'Round over — no winner';
+    }
+    sub.append('The answer was ');
+    const b = document.createElement('b'); b.textContent = r.answer; sub.append(b);
+    d.append(big, sub);
+    $('log').appendChild(d); scrollDown();
+    mySet = null;
+  });
+
+  socket.on('state', (s) => {
+    state = s;
+    clockOffset = s.serverNow - Date.now();
+    render();
+  });
+
+  socket.on('disconnect', () => { if (state) exitGame('Disconnected from server.'); });
+
+  /* ---------- render ---------- */
+  function render() {
+    if (!state) return;
+    const live = state.status === 'in_progress';
+    const meP = me();
+
+    $('codeChip').textContent = `#${state.code} ⧉`;
+    $('statusChip').textContent = live ? '● Live' : 'Waiting';
+    $('statusChip').className = 'chip' + (live ? ' live' : '');
+    $('countChip').textContent = `👥 ${state.players.length} player${state.players.length === 1 ? '' : 's'}`;
+
+    // scoreboard
+    const list = $('players'); list.innerHTML = '';
+    [...state.players].sort((a, b) => b.score - a.score).forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'player' + (p.id === socket.id ? ' me' : '');
+      const av = document.createElement('div'); av.className = 'avatar';
+      av.style.background = colorFor(p.name); av.textContent = p.name[0].toUpperCase();
+      const nm = document.createElement('div'); nm.className = 'pname';
+      nm.textContent = p.name + (p.id === socket.id ? ' (you)' : '');
+      const sm = document.createElement('small');
+      if (p.isMaster) { sm.className = 'crown'; sm.textContent = '👑 Game master'; }
+      else if (live) sm.textContent = `${p.attemptsLeft}/${state.maxAttempts} attempts`;
+      else sm.textContent = 'Player';
+      nm.appendChild(sm);
+      const sc = document.createElement('div'); sc.className = 'score'; sc.textContent = p.score;
+      row.append(av, nm, sc); list.appendChild(row);
+    });
+
+    // question banner
+    $('banner').hidden = !live;
+    if (live) { $('roundNo').textContent = state.round; $('questionText').textContent = state.question; }
+
+    // GM panel
+    const gm = isMaster() && !live;
+    $('gmPanel').hidden = !gm;
+    if (gm) {
+      const enough = state.players.length >= state.minPlayers;
+      $('startBtn').disabled = !(state.hasQuestion && enough);
+      $('qSet').textContent = mySet && state.hasQuestion ? `✓ Set: "${mySet.question}" → ${mySet.answer} (${mySet.duration}s)` : '';
+      $('startHint').textContent = !state.hasQuestion
+        ? 'Set a question to start.'
+        : !enough ? `Need ${state.minPlayers - state.players.length} more player(s) — at least ${state.minPlayers} in total.` : '';
+    }
+
+    // composer
+    const input = $('msgInput');
+    let ph = 'Say something…', disabled = false;
+    if (live && !isMaster()) {
+      if (meP && meP.attemptsLeft > 0) ph = `Type your guess · ${meP.attemptsLeft} attempt${meP.attemptsLeft === 1 ? '' : 's'} left`;
+      else { ph = 'No attempts left — wait for the round to end'; disabled = true; }
+    } else if (live && isMaster()) ph = 'Chat (you can’t guess — you know the answer!)';
+    input.placeholder = ph; input.disabled = disabled; $('sendBtn').disabled = disabled;
+    $('sendBtn').textContent = live && !isMaster() ? 'Guess' : 'Send';
+
+    tick();
+  }
+
+  function tick() {
+    const t = $('timerChip');
+    if (!state || state.status !== 'in_progress' || !state.endsAt) { t.hidden = true; return; }
+    const left = Math.max(0, Math.ceil((state.endsAt - (Date.now() + clockOffset)) / 1000));
+    t.hidden = false; t.textContent = `⏱ ${left}s`;
+    t.className = 'chip timer mono' + (left <= 10 ? ' low' : '');
+  }
+  setInterval(tick, 250);
+
+  /* ---------- GM actions ---------- */
+  $('qForm').onsubmit = async (e) => {
+    e.preventDefault();
+    $('gmErr').textContent = '';
+    const question = clean($('qInput').value), answer = clean($('aInput').value);
+    const duration = $('dInput').value === '' ? 60 : Number($('dInput').value);
+    if (question.length < 5) return ($('gmErr').textContent = 'Question must be at least 5 characters.');
+    if (!answer) return ($('gmErr').textContent = 'Answer is required.');
+    if (question.toLowerCase().includes(answer.toLowerCase())) return ($('gmErr').textContent = 'The question must not contain the answer.');
+    if (!Number.isInteger(duration) || duration < 15 || duration > 300) return ($('gmErr').textContent = 'Duration must be 15–300 seconds.');
+    const r = await emit('question:set', { question, answer, duration });
+    if (!r.ok) return ($('gmErr').textContent = r.error);
+    mySet = { question: r.question, answer: r.answer, duration: r.duration };
+    $('qInput').value = ''; $('aInput').value = '';
+    render();
+  };
+  $('startBtn').onclick = async () => {
+    $('gmErr').textContent = '';
+    const r = await emit('game:start');
+    if (!r.ok) $('gmErr').textContent = r.error;
+  };
+
+  /* ---------- composer ---------- */
+  $('composer').onsubmit = async (e) => {
+    e.preventDefault();
+    const text = clean($('msgInput').value);
+    if (!text) return;
+    const guessing = state && state.status === 'in_progress' && !isMaster();
+    if (guessing && text.length > 50) return sys('Guesses must be 50 characters or fewer.');
+    const r = guessing ? await emit('guess:submit', { guess: text }) : await emit('chat:send', { text });
+    if (!r.ok) return sys('⚠ ' + r.error);
+    $('msgInput').value = '';
+  };
+})();
+</script>
+</body>
+</html>
