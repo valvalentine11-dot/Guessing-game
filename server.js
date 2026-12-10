@@ -6,11 +6,11 @@ const express = require('express');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
-const MIN_PLAYERS = 3;          // "more than two players" (game master included)
+const MIN_PLAYERS = 3;          
 const MAX_PLAYERS = 20;
 const MAX_ATTEMPTS = 3;
 const WIN_POINTS = 10;
-const DEFAULT_DURATION = 60;    // seconds
+const DEFAULT_DURATION = 60;    
 const MIN_DURATION = Number(process.env.MIN_DURATION) || 15;
 const MAX_DURATION = 300;
 
@@ -21,12 +21,12 @@ app.get('/health', (_req, res) => res.json({ ok: true, sessions: sessions.size }
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 1e4 });
 
-/** code -> session */
+
 const sessions = new Map();
-/** socket.id -> session code */
+
 const membership = new Map();
 
-/* ---------------- validation helpers ---------------- */
+
 
 const clean = (s) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '');
 const norm = (s) => clean(s).toLowerCase();
@@ -53,7 +53,7 @@ function genCode() {
   return code;
 }
 
-/* ---------------- session helpers ---------------- */
+
 
 function publicState(s) {
   return {
@@ -101,7 +101,7 @@ function endRound(s, { winner = null, reason, nextMasterId } = {}) {
   if (winner) winner.score += WIN_POINTS;
 
   io.to(s.code).emit('round:ended', {
-    reason, // correct | timeout | exhausted | master_left | no_players
+    reason, 
     round: s.round,
     question: s.question,
     answer: s.answer,
@@ -110,7 +110,7 @@ function endRound(s, { winner = null, reason, nextMasterId } = {}) {
     points: winner ? WIN_POINTS : 0,
   });
 
-  // Reset for the next round & rotate game master
+  
   s.status = 'waiting';
   s.question = null;
   s.answer = null;
@@ -168,7 +168,7 @@ function leave(socket) {
   broadcast(s);
 }
 
-/* ---------------- socket handlers ---------------- */
+
 
 io.on('connection', (socket) => {
   const on = (event, fn) =>
