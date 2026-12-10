@@ -27,7 +27,7 @@
   .err{color:var(--danger);min-height:1.2em;font-size:13px;margin:6px 0 0}
   [hidden]{display:none!important}
 
-  /* Landing */
+  
   #landing{min-height:100%;display:grid;place-items:center;padding:24px}
   .card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px}
   .logo{font-size:34px;font-weight:700;letter-spacing:-1px;margin:0 0 4px}
@@ -39,7 +39,7 @@
   .row{display:flex;gap:8px}
   .row input{flex:1}
 
-  /* Game */
+  
   #game{height:100%;display:grid;grid-template-rows:auto 1fr}
   header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
   header .logo{font-size:20px;margin:0 8px 0 0}
@@ -104,7 +104,7 @@
 </head>
 <body>
 
-<!-- Landing -->
+
 <section id="landing">
   <div class="card">
     <h1 class="logo">Guess<span>Live</span></h1>
@@ -122,7 +122,7 @@
   </div>
 </section>
 
-<!-- Game -->
+
 <section id="game" hidden>
   <header>
     <h1 class="logo">Guess<span>Live</span></h1>
@@ -174,7 +174,7 @@
   const socket = io();
   let state = null;
   let clockOffset = 0;
-  let mySet = null; // question the GM has set (only GM knows the answer)
+  let mySet = null; 
 
   const NAME_RE = /^[\p{L}\p{N} _.'-]+$/u;
   const clean = (s) => s.replace(/\s+/g, ' ').trim();
@@ -187,7 +187,7 @@
     return new Promise((resolve) => socket.emit(event, data, resolve));
   }
 
-  /* ---------- landing ---------- */
+  
   const params = new URLSearchParams(location.search);
   if (params.get('code')) $('codeInput').value = params.get('code').toUpperCase().slice(0, 6);
   $('nameInput').value = localStorage.getItem('gl_name') || '';
@@ -237,7 +237,7 @@
     catch (_) { sys(`Invite link: ${link}`); }
   };
 
-  /* ---------- messages ---------- */
+  
   function scrollDown() { const l = $('log'); l.scrollTop = l.scrollHeight; }
   function sys(text) {
     const d = document.createElement('div');
@@ -296,7 +296,7 @@
 
   socket.on('disconnect', () => { if (state) exitGame('Disconnected from server.'); });
 
-  /* ---------- render ---------- */
+  
   function render() {
     if (!state) return;
     const live = state.status === 'in_progress';
@@ -307,7 +307,7 @@
     $('statusChip').className = 'chip' + (live ? ' live' : '');
     $('countChip').textContent = `👥 ${state.players.length} player${state.players.length === 1 ? '' : 's'}`;
 
-    // scoreboard
+    
     const list = $('players'); list.innerHTML = '';
     [...state.players].sort((a, b) => b.score - a.score).forEach((p) => {
       const row = document.createElement('div');
@@ -325,11 +325,11 @@
       row.append(av, nm, sc); list.appendChild(row);
     });
 
-    // question banner
+  
     $('banner').hidden = !live;
     if (live) { $('roundNo').textContent = state.round; $('questionText').textContent = state.question; }
 
-    // GM panel
+    
     const gm = isMaster() && !live;
     $('gmPanel').hidden = !gm;
     if (gm) {
@@ -341,7 +341,7 @@
         : !enough ? `Need ${state.minPlayers - state.players.length} more player(s) — at least ${state.minPlayers} in total.` : '';
     }
 
-    // composer
+    
     const input = $('msgInput');
     let ph = 'Say something…', disabled = false;
     if (live && !isMaster()) {
@@ -363,7 +363,7 @@
   }
   setInterval(tick, 250);
 
-  /* ---------- GM actions ---------- */
+  
   $('qForm').onsubmit = async (e) => {
     e.preventDefault();
     $('gmErr').textContent = '';
@@ -385,7 +385,7 @@
     if (!r.ok) $('gmErr').textContent = r.error;
   };
 
-  /* ---------- composer ---------- */
+  
   $('composer').onsubmit = async (e) => {
     e.preventDefault();
     const text = clean($('msgInput').value);
